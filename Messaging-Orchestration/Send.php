@@ -9,9 +9,7 @@
 
 include __DIR__ . '/../Core/require.php';
 
-$acct = get_arg('--acct') ?: get_arg('--user');
-$api_key = get_arg('--key');
-$api_secret = get_arg('--secret');
+$client = userkey();
 
 $email = get_arg('--email');
 $template = get_arg('--template');
@@ -26,23 +24,7 @@ $behalf_email = get_arg('--behalf');
 $limit_name = get_arg('--limit');
 $limit_within = get_arg('--limitwithin');
 $limit_conflict = get_arg('--conflict');
-$number = get_arg('--n', 1); // How many times do you want this to run? Good for load/loop testing.
-
-if ($acct === null && $api_key === null && $api_secret === null) {
-    echo "\n\n";
-    echo "Either an agent/account name is required (--user 'name' or --acct 'name').\n";
-    echo "Or an API key and secret is required.\n";
-    echo "(--key 'api key' --secret 'api secret')\n";
-    die("\n");
-} elseif ($acct !== null) {
-    $client = userkey($acct);
-} elseif ($api_key === null) {
-    die("\n\nIf not using a configured profile, please enter an API key using: --key 'api key'\n\n");
-} elseif ($api_secret === null) {
-    die("\n\nIf not using a configured profile, please enter an API secret using: --secret 'api secret'\n\n");
-} else {
-    $client = new Sailthru_Client($api_key, $api_secret);
-}
+$number = get_arg('--n', 1);
 
 if (!empty($argv[1]) && strtolower($argv[1]) == 'help') {
     echo "\n\n";

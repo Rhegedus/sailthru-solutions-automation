@@ -38,13 +38,22 @@ function get_arg($arg, $default = null) {
  * @param string $user Profile username
  * @return Sailthru_Client
  */
-function userkey($user) {
-    $user = strtolower(trim($user));
-    $suffix = strtoupper(str_replace(['-', ' '], '_', $user));
+function userkey($user = null) {
+    if ($user === null || $user === '') {
+        $user = get_arg('--user') ?: get_arg('--acct');
+    }
 
-    // Priority 1: User-specific environment variables
-    $key = getenv("SAILTHRU_API_KEY_{$suffix}");
-    $secret = getenv("SAILTHRU_API_SECRET_{$suffix}");
+    $key = null;
+    $secret = null;
+    $suffix = '';
+
+    if ($user !== null && $user !== '') {
+        $user = strtolower(trim($user));
+        $suffix = strtoupper(str_replace(['-', ' '], '_', $user));
+        // Priority 1: User-specific environment variables
+        $key = getenv("SAILTHRU_API_KEY_{$suffix}");
+        $secret = getenv("SAILTHRU_API_SECRET_{$suffix}");
+    }
 
     // Priority 2: Universal environment variables
     if (!$key || !$secret) {
@@ -52,12 +61,23 @@ function userkey($user) {
         $secret = getenv('SAILTHRU_API_SECRET');
     }
 
+    // Priority 3: Direct command line credentials
     if (!$key || !$secret) {
-        echo "\n[ERROR] API key or secret is not set for profile: '$user'.\n";
-        echo "Please set environment variables:\n";
-        echo "  SAILTHRU_API_KEY_{$suffix} and SAILTHRU_API_SECRET_{$suffix}\n";
-        echo "Or configure universal variables:\n";
-        echo "  SAILTHRU_API_KEY and SAILTHRU_API_SECRET\n\n";
+        $key = get_arg('--key');
+        $secret = get_arg('--secret');
+    }
+
+    if (!$key || !$secret) {
+        echo "\n[ERROR] Sailthru API key or secret is not set.\n";
+        if ($user !== null && $user !== '') {
+            echo "Please set profile-specific environment variables:\n";
+            echo "  SAILTHRU_API_KEY_{$suffix} and SAILTHRU_API_SECRET_{$suffix}\n";
+            echo "Or ";
+        }
+        echo "set universal environment variables:\n";
+        echo "  SAILTHRU_API_KEY and SAILTHRU_API_SECRET\n";
+        echo "Or pass them via command line options:\n";
+        echo "  --key <api_key> --secret <api_secret>\n\n";
         exit(1);
     }
 
